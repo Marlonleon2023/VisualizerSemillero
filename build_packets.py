@@ -130,6 +130,10 @@ def main():
             continue
         w, h = size
         suffix = rid.replace("IMAGE_UI_PACKETS_", "")
+        if suffix.startswith("DOTS_"):
+            # Los dots_* son puntos decorativos 1x1 px del atlas: no se editan.
+            skipped.append((rid, "dots decorativos (oculto)"))
+            continue
         item = {
             "id": rid,
             "key": suffix.lower(),

@@ -213,14 +213,20 @@
   .packet .tab{z-index:4}
   .packet .cost{
     position:absolute;z-index:5;transform:translate(-50%,-50%);
-    font-family:"Trebuchet MS","Segoe UI",sans-serif;
+    font-family:"Arial Black","Segoe UI Black","Trebuchet MS",sans-serif;
     font-weight:900;line-height:1;white-space:nowrap;
-    text-shadow:0 1px 0 rgba(255,255,255,.62), 0 0 3px rgba(255,255,255,.28);
+    letter-spacing:-.045em;
+    color:#fff;
+    -webkit-text-stroke:.09em #000000c5;
+    paint-order:stroke fill;
+    text-shadow:0 .1em 0 rgba(0,0,0,.5), 0 .16em .04em rgba(0,0,0,.35);
     cursor:grab;touch-action:none;user-select:none;
   }
   .packet .cost.dragging{cursor:grabbing;filter:drop-shadow(0 0 5px rgba(255,255,255,.35))}
   .packet .lock{z-index:6;opacity:.94}
   .packet .selection{z-index:7}
+  .packet .tab.can-drag,.packet .selection.can-drag{pointer-events:auto;cursor:grab;touch-action:none}
+  .packet .tab.dragging,.packet .selection.dragging{cursor:grabbing;filter:drop-shadow(0 0 6px rgba(255,255,255,.3))}
   .packet .guides{position:absolute;inset:0;z-index:8;pointer-events:none;display:none}
   .packet.show-guides .guides{display:block}
   .packet .g-v{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,80,80,.62);box-shadow:0 0 6px rgba(255,80,80,.35)}
@@ -277,6 +283,10 @@
   .btn-row .btn{flex:1 1 auto;padding:6px 8px;font-size:11.5px;background:#1c2a1f;border-color:#2e4332}
   .btn-row .btn:hover{background:#263a2a;border-color:#3e5a43}
   .btn-row .btn.warn{color:#d9b38a}
+  .seg{display:flex;gap:4px;background:#0e170f;border:1px solid var(--line-soft);border-radius:8px;padding:3px}
+  .seg button{flex:1 1 auto;border:0;background:transparent;color:var(--muted);padding:5px 6px;border-radius:6px;font-size:11px;font-weight:600}
+  .seg button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .seg button.active{background:#2a3d2d;color:var(--text)}
   .checks{display:flex;flex-direction:column;gap:7px;margin-top:4px}
   .checks .check{font-size:12px;color:#c4d3c0}
   .checks .check span small{color:var(--muted-2);font-size:10.5px;margin-left:4px}
@@ -384,6 +394,15 @@
     color:#2b2208;background:var(--gold);border-radius:99px;padding:2px 6px;letter-spacing:.3px;
   }
   .gallery-empty{grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--muted-2)}
+  .gallery-adornos{margin:0 auto 22px;max-width:1600px}
+  .gallery-adornos:empty{display:none}
+  .gallery-section-title{
+    font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted-2);margin:0 0 9px 2px;
+  }
+  .gallery-adornos .gallery-grid{margin:0}
+  .gallery-card.active{border-color:#8fbf5a;box-shadow:0 0 0 2px rgba(143,191,90,.25) inset}
+  .gallery-card.adorno .gallery-name{color:#cfe0bc}
 
   /* ---------- Dialog ---------- */
   dialog{
@@ -499,7 +518,7 @@
             <div class="tool-group">
               <button type="button" class="btn ghost" id="btn-gallery-link">Galería</button>
             </div>
-            <div class="stage-tip">Arrastra el arte o el coste · Flechas para afinar</div>
+            <div class="stage-tip">Elige qué arrastrar (arte, pestaña, selección) · Flechas para afinar</div>
           </div>
 
           <div class="stage-scroll" id="stage-scroll">
@@ -560,6 +579,27 @@
               <label class="check"><input type="checkbox" id="chk-show-frame"> Mostrar marco</label>
               <label class="check"><input type="checkbox" id="chk-show-tab"> Mostrar pestaña</label>
             </div>
+            <div class="field" style="margin-top:10px">
+              <label>Arrastrar en el escenario</label>
+              <div class="seg" id="drag-mode" role="group" aria-label="Qué arrastrar">
+                <button type="button" data-mode="art">Arte</button>
+                <button type="button" data-mode="tab">Pestaña</button>
+                <button type="button" data-mode="select">Selección</button>
+              </div>
+            </div>
+            <div class="field-row" style="margin-top:8px">
+              <div class="field"><label for="tab-x">Pestaña X</label><input id="tab-x" type="number" step="1"></div>
+              <div class="field"><label for="tab-y">Pestaña Y</label><input id="tab-y" type="number" step="1"></div>
+            </div>
+            <div class="field-row" style="margin-top:8px">
+              <div class="field"><label for="sel-x">Selección X</label><input id="sel-x" type="number" step="1"></div>
+              <div class="field"><label for="sel-y">Selección Y</label><input id="sel-y" type="number" step="1"></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="btn-reset-tab">Pestaña original</button>
+              <button type="button" class="btn" id="btn-reset-select">Selección original</button>
+            </div>
+            <p class="hint">Elige «Pestaña» o «Selección» para arrastrar esos adornos; con «Arte» arrastras el arte y el coste. También puedes escribir la X/Y exacta (coordenadas del atlas).</p>
           </div>
 
           <div class="inspector-section">
@@ -670,6 +710,7 @@
           </div>
         </div>
         <div class="gallery-scroll">
+          <div class="gallery-adornos" id="gallery-adornos"></div>
           <div class="gallery-grid" id="gallery-grid"></div>
         </div>
       </section>
@@ -722,7 +763,7 @@
 
   var STORE_OVERRIDES = 'pvz2viz.overrides.v1';
   var STORE_SETTINGS = 'pvz2viz.settings.v1';
-  var SETTINGS_VERSION = 2;
+  var SETTINGS_VERSION = 3;
 
   var DEFAULTS = {
     frameKey: 'ready',
@@ -734,12 +775,13 @@
     showLock: false,
     cooldown: false,
     selection: false,
-    cost: { x: 212, y: 114, size: 19, color: '#33270f' },
+    cost: { x: 212, y: 114, size: 24, color: '#ffffff' },
     defaultCost: '100',
     zoom: 2.4,
     guides: true,
     checker: true,
     lastPlant: 'peashooter',
+    dragMode: 'art',
     bank: {
       width: 200,
       height: 540,
@@ -783,8 +825,13 @@
   var settings = deepMerge(DEFAULTS, savedSettings || {});
   // v2: el offset X pasa de 40 a 48 para que los paquetes queden más a la derecha.
   // Migra una sola vez los ajustes guardados con el valor antiguo.
-  if (savedSettings && !(savedSettings.v >= SETTINGS_VERSION) && settings.bank.offsetX === 40) {
+  if (savedSettings && !(savedSettings.v >= 2) && settings.bank.offsetX === 40) {
     settings.bank.offsetX = 48;
+  }
+  // v3: el coste usa números blancos, gruesos y con contorno negro.
+  if (savedSettings && !(savedSettings.v >= 3)) {
+    if (String(settings.cost.color).toLowerCase() === '#33270f') settings.cost.color = '#ffffff';
+    if (Number(settings.cost.size) === 19) settings.cost.size = 24;
   }
   settings.v = SETTINGS_VERSION;
   var overrides = loadJSON(STORE_OVERRIDES, {});
@@ -835,6 +882,36 @@
   function overlayByKey(key) {
     for (var i = 0; i < OVERLAYS.length; i++) if (OVERLAYS[i].key === key) return OVERLAYS[i];
     return null;
+  }
+
+  // Posiciones de adornos (pestaña y esquinas) en coordenadas del atlas.
+  // Se guardan en `overrides` con claves sintéticas para reutilizar el guardado,
+  // la exportación y el reinicio: "tab:<key>" para las pestañas y "select" para
+  // las esquinas de selección.
+  function adornOverride(key) {
+    var o = overrides[key];
+    return isPlainObject(o) && Number.isFinite(o.x) && Number.isFinite(o.y) ? o : null;
+  }
+
+  function tabPos(tab) {
+    var o = adornOverride('tab:' + tab.key);
+    return o ? { x: o.x, y: o.y } : { x: tab.x, y: tab.y };
+  }
+
+  function selectPos(selection) {
+    var o = adornOverride('select');
+    if (o) return { x: o.x, y: o.y };
+    var origin = frameOrigin();
+    var c = centeredOverlay(selection);
+    return { x: c.x + origin.x, y: c.y + origin.y };
+  }
+
+  function resetAdorn(key) {
+    setOverride(key, { x: undefined, y: undefined });
+    persist();
+    renderEditor();
+    if (currentView === 'gallery') { galleryDirty = true; renderGallery(); }
+    if (currentView === 'bank') renderBank();
   }
 
   function selectedPlant() { return PLANT_BY_TYPE[selectedType] || null; }
@@ -894,6 +971,7 @@
   }
 
   function persist() {
+    galleryDirty = true;
     try {
       localStorage.setItem(STORE_SETTINGS, JSON.stringify(settings));
       localStorage.setItem(STORE_OVERRIDES, JSON.stringify(overrides));
@@ -942,10 +1020,17 @@
     var scale = opts.scale === undefined ? 1 : opts.scale;
     var pos = posFor(plant);
     var frame = frameByKey(opts.frameKey !== undefined ? opts.frameKey : settings.frameKey);
-    var tab = tabByKey(settings.tabKey);
-    var lock = lockByKey(settings.lockKey);
+    var tabKey = opts.tabKey !== undefined ? opts.tabKey : settings.tabKey;
+    var lockKey = opts.lockKey !== undefined ? opts.lockKey : settings.lockKey;
+    var tab = tabByKey(tabKey);
+    var lock = lockByKey(lockKey);
     var cooldown = overlayByKey('cooldown');
     var selection = overlayByKey('select');
+    var showFrame = opts.showFrame !== undefined ? opts.showFrame : settings.showFrame;
+    var showLock = opts.showLock !== undefined ? opts.showLock : settings.showLock;
+    var showCooldown = opts.cooldown !== undefined ? opts.cooldown : settings.cooldown;
+    var showSelection = opts.selection !== undefined ? opts.selection : settings.selection;
+    var showArt = opts.showArt !== undefined ? opts.showArt : true;
     // En el atlas, el marco define el origen del paquete: sus "additional" (20,2)
     // son el desplazamiento del widget, no el borde visible. El resto de capas
     // comparte ese mismo sistema absoluto, así que al dibujar el marco en 0,0
@@ -957,36 +1042,39 @@
     var lazy = opts.lazy ? ' loading="lazy"' : '';
     var parts = [];
 
-    if (settings.showFrame && frame) {
+    if (showFrame && frame) {
       parts.push('<img class="layer frame" src="' + imgURL(frame) + '" width="' + frame.w + '" height="' + frame.h + '" alt="" draggable="false"' + lazy + '>');
     }
 
-    parts.push('<img class="layer art" data-role="art" src="' + imgURL(plant) + '" width="' + Math.round(plant.w * pos.scale) + '" height="' + Math.round(plant.h * pos.scale) + '" alt="' + escapeHTML(plant.name) + '" draggable="false" style="left:' + fmt(pos.x - origin.x) + 'px;top:' + fmt(pos.y - origin.y) + 'px;width:' + fmt(plant.w * pos.scale) + 'px;height:' + fmt(plant.h * pos.scale) + 'px"' + lazy + '>');
+    if (showArt) {
+      parts.push('<img class="layer art" data-role="art" src="' + imgURL(plant) + '" width="' + Math.round(plant.w * pos.scale) + '" height="' + Math.round(plant.h * pos.scale) + '" alt="' + escapeHTML(plant.name) + '" draggable="false" style="left:' + fmt(pos.x - origin.x) + 'px;top:' + fmt(pos.y - origin.y) + 'px;width:' + fmt(plant.w * pos.scale) + 'px;height:' + fmt(plant.h * pos.scale) + 'px"' + lazy + '>');
+    }
 
-    if (settings.cooldown && cooldown) {
+    if (showCooldown && cooldown) {
       // El velo cubre el interior del paquete completo (230×143 centrado en 238×150).
       var cp = centeredOverlay(cooldown);
       parts.push('<img class="layer cooldown" src="' + imgURL(cooldown) + '" width="' + cooldown.w + '" height="' + cooldown.h + '" alt="" draggable="false" style="left:' + cp.x + 'px;top:' + cp.y + 'px"' + lazy + '>');
     }
 
     if (showTab && tab) {
-      parts.push('<img class="layer tab" src="' + imgURL(tab) + '" width="' + tab.w + '" height="' + tab.h + '" alt="" draggable="false" style="left:' + (tab.x - origin.x) + 'px;top:' + (tab.y - origin.y) + 'px"' + lazy + '>');
+      var tp = tabPos(tab);
+      parts.push('<img class="layer tab" data-role="tab" src="' + imgURL(tab) + '" width="' + tab.w + '" height="' + tab.h + '" alt="" draggable="false" style="left:' + fmt(tp.x - origin.x) + 'px;top:' + fmt(tp.y - origin.y) + 'px"' + lazy + '>');
     }
 
-    if (showCost && showTab && settings.showCost) {
+    if (showCost && showTab) {
       var c = settings.cost;
       var cost = costFor(plant);
       parts.push('<div class="cost" data-role="cost" style="left:' + fmt(c.x - origin.x) + 'px;top:' + fmt(c.y - origin.y) + 'px;font-size:' + fmt(c.size) + 'px;color:' + c.color + '">' + escapeHTML(cost) + '</div>');
     }
 
-    if (settings.showLock && lock) {
+    if (showLock && lock) {
       parts.push('<img class="layer lock" src="' + imgURL(lock) + '" width="' + lock.w + '" height="' + lock.h + '" alt="" draggable="false" style="left:' + (lock.x - origin.x) + 'px;top:' + (lock.y - origin.y) + 'px"' + lazy + '>');
     }
 
-    if (settings.selection && selection) {
-      // Las esquinas enmarcan el paquete completo, centradas como el velo.
-      var sp = centeredOverlay(selection);
-      parts.push('<img class="layer selection" src="' + imgURL(selection) + '" width="' + selection.w + '" height="' + selection.h + '" alt="" draggable="false" style="left:' + sp.x + 'px;top:' + sp.y + 'px"' + lazy + '>');
+    if (showSelection && selection) {
+      // Las esquinas enmarcan el paquete completo (centradas por defecto).
+      var sp = selectPos(selection);
+      parts.push('<img class="layer selection" data-role="select" src="' + imgURL(selection) + '" width="' + selection.w + '" height="' + selection.h + '" alt="" draggable="false" style="left:' + fmt(sp.x - origin.x) + 'px;top:' + fmt(sp.y - origin.y) + 'px"' + lazy + '>');
     }
 
     if (opts.guides) {
@@ -1014,15 +1102,27 @@
       frameKey: settings.frameKey,
       guides: settings.guides
     });
-    bindDrag(holder.querySelector('.art'), 'art');
-    bindDrag(holder.querySelector('.cost'), 'cost');
+    var artEl = holder.querySelector('.art');
+    var costEl = holder.querySelector('.cost');
+    var tabEl = holder.querySelector('.tab');
+    var selEl = holder.querySelector('.selection');
+    if (settings.dragMode === 'tab' && tabEl) {
+      tabEl.classList.add('can-drag');
+      bindDrag(tabEl, 'tab', 'tab:' + settings.tabKey);
+    } else if (settings.dragMode === 'select' && selEl) {
+      selEl.classList.add('can-drag');
+      bindDrag(selEl, 'select', 'select');
+    } else {
+      bindDrag(artEl, 'art');
+      bindDrag(costEl, 'cost');
+    }
     var stage = $('#stage');
     if (settings.checker) stage.classList.remove('no-checker');
     syncInspector();
     updateStageStatus();
   }
 
-  function bindDrag(el, kind) {
+  function bindDrag(el, kind, key) {
     if (!el) return;
     el.addEventListener('pointerdown', function (event) {
       if (event.button !== 0) return;
@@ -1032,7 +1132,16 @@
       try { el.setPointerCapture(event.pointerId); } catch (err) {}
       var plant = selectedPlant();
       var origin = frameOrigin();
-      var start = kind === 'art' ? posFor(plant) : { x: settings.cost.x, y: settings.cost.y };
+      var start;
+      if (kind === 'art') start = posFor(plant);
+      else if (kind === 'cost') start = { x: settings.cost.x, y: settings.cost.y };
+      else if (kind === 'tab') {
+        var tab = tabByKey(settings.tabKey);
+        start = tab ? tabPos(tab) : { x: 0, y: 0 };
+      } else {
+        var selection = overlayByKey('select');
+        start = selection ? selectPos(selection) : { x: 0, y: 0 };
+      }
       var sx = event.clientX;
       var sy = event.clientY;
       el.classList.add('dragging');
@@ -1051,12 +1160,18 @@
           var ix = $('#pos-x'), iy = $('#pos-y');
           if (ix) ix.value = nx;
           if (iy) iy.value = ny;
-        } else {
+        } else if (kind === 'cost') {
           settings.cost.x = nx;
           settings.cost.y = ny;
           var cx = $('#cost-x'), cy = $('#cost-y');
           if (cx) cx.value = nx;
           if (cy) cy.value = ny;
+        } else {
+          setOverride(key, { x: nx, y: ny });
+          var ax = kind === 'tab' ? $('#tab-x') : $('#sel-x');
+          var ay = kind === 'tab' ? $('#tab-y') : $('#sel-y');
+          if (ax) ax.value = nx;
+          if (ay) ay.value = ny;
         }
         updateStageStatus();
       }
@@ -1080,7 +1195,9 @@
     el.addEventListener('dblclick', function (event) {
       event.preventDefault();
       if (kind === 'art') resetSelectedPlant();
-      else resetCostPosition();
+      else if (kind === 'cost') resetCostPosition();
+      else if (kind === 'tab') { resetAdorn(key); toast('Pestaña en su posición original'); }
+      else { resetAdorn('select'); toast('Selección centrada de nuevo'); }
     });
   }
 
@@ -1134,6 +1251,22 @@
     $('#chk-show-frame').checked = !!settings.showFrame;
     $('#chk-show-tab').checked = !!settings.showTab;
     $('#chk-cost').checked = !!settings.showCost;
+
+    var tabSel = tabByKey(settings.tabKey);
+    if (tabSel) {
+      var tabP = tabPos(tabSel);
+      setInputIfIdle('#tab-x', Math.round(tabP.x));
+      setInputIfIdle('#tab-y', Math.round(tabP.y));
+    }
+    var selOverlay = overlayByKey('select');
+    if (selOverlay) {
+      var selP = selectPos(selOverlay);
+      setInputIfIdle('#sel-x', Math.round(selP.x));
+      setInputIfIdle('#sel-y', Math.round(selP.y));
+    }
+    $$('#drag-mode button').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.mode === settings.dragMode);
+    });
 
     setInputIfIdle('#cost-value', costFor(plant));
     setInputIfIdle('#cost-size', settings.cost.size);
@@ -1454,6 +1587,48 @@
   }
 
   // ---------- Galería ----------
+  function renderGalleryAdornos() {
+    var box = $('#gallery-adornos');
+    if (!box) return;
+    var basePlant = selectedPlant() || PLANTS[0];
+    if (!basePlant) { box.innerHTML = ''; return; }
+    function card(kind, key, label, active) {
+      var opts = {
+        scale: galleryScale,
+        frameKey: settings.frameKey,
+        showFrame: true,
+        showArt: false,
+        showTab: false,
+        showCost: false,
+        showLock: false,
+        cooldown: false,
+        selection: false,
+        lazy: true
+      };
+      if (kind === 'tab') { opts.showTab = true; opts.showCost = true; opts.tabKey = key; }
+      else if (kind === 'lock') { opts.showLock = true; opts.lockKey = key; }
+      else if (kind === 'cooldown') { opts.cooldown = true; }
+      else if (kind === 'select') { opts.selection = true; }
+      return '<button type="button" class="gallery-card adorno' + (active ? ' active' : '') + '" data-adorn="' + kind + '" data-key="' + escapeHTML(key) + '" title="' + escapeHTML(label) + ' — ajustar">' +
+        packetMarkup(basePlant, opts) +
+        '<span class="gallery-name">' + escapeHTML(label) + '</span>' +
+        '</button>';
+    }
+    var cards = [];
+    TABS.forEach(function (t) {
+      cards.push(card('tab', t.key, 'Pestaña ' + t.label, settings.showTab && settings.tabKey === t.key));
+    });
+    LOCKS.forEach(function (l) {
+      cards.push(card('lock', l.key, l.label || ('Candado ' + l.key), settings.showLock && settings.lockKey === l.key));
+    });
+    OVERLAYS.forEach(function (o) {
+      if (o.key === 'cooldown') cards.push(card('cooldown', o.key, 'Velo de recarga', settings.cooldown));
+      if (o.key === 'select') cards.push(card('select', o.key, 'Esquinas de selección', settings.selection));
+    });
+    box.innerHTML = '<div class="gallery-section-title">Pestañas de precio y adornos · clic para ajustarlos</div>' +
+      '<div class="gallery-grid">' + cards.join('') + '</div>';
+  }
+
   function renderGallery() {
     var onlyEdited = $('#gallery-only-edited').checked;
     var list = filteredPlants().filter(function (p) { return !onlyEdited || isEdited(p); });
@@ -1470,6 +1645,7 @@
       }).join('');
     }
     $('#gallery-sub').textContent = list.length + ' paquetes · marco ' + (frameByKey(settings.frameKey) ? frameByKey(settings.frameKey).label : settings.frameKey) + ' · escala ' + Math.round(galleryScale * 100) + '%';
+    renderGalleryAdornos();
     $('#gallery-scale').value = galleryScale;
     $('#gallery-scale-label').textContent = Math.round(galleryScale * 100) + '%';
     galleryDirty = false;
@@ -1515,16 +1691,26 @@
 
   function buildAdditionalJSON() {
     var resource = [];
-    Object.keys(overrides).forEach(function (type) {
-      var plant = PLANT_BY_TYPE[type];
-      if (!plant) return;
-      var o = overrides[type];
+    Object.keys(overrides).forEach(function (key) {
+      var o = overrides[key];
       if (!isPlainObject(o)) return;
       if (o.x === undefined && o.y === undefined) return;
-      var pos = posFor(plant);
+      var item = null;
+      var pos = null;
+      if (PLANT_BY_TYPE[key]) {
+        item = PLANT_BY_TYPE[key];
+        pos = posFor(item);
+      } else if (key.indexOf('tab:') === 0) {
+        item = tabByKey(key.slice(4));
+        if (item) pos = tabPos(item);
+      } else if (key === 'select') {
+        item = overlayByKey('select');
+        if (item) pos = selectPos(item);
+      }
+      if (!item || !pos) return;
       resource.push({
-        id: plant.id,
-        path: plant.file,
+        id: item.id,
+        path: item.file,
         additional: { x: Math.round(pos.x), y: Math.round(pos.y) }
       });
     });
@@ -1638,24 +1824,31 @@
     if (resources) {
       resources.forEach(function (res) {
         if (!res || !res.additional) return;
-        var plant = null;
-        if (res.id && PLANTS.some(function (p) { if (p.id === res.id) { plant = p; return true; } return false; })) {
-          // plant ya asignada
-        } else if (res.path) {
-          var stem = res.path.split('/').pop().replace(/\.png$/i, '');
+        var stem = '';
+        if (res.path) {
+          stem = res.path.split('/').pop();
           while (/\.png$/i.test(stem)) stem = stem.replace(/\.png$/i, '');
-          plant = PLANT_BY_TYPE[stem.toLowerCase()] || null;
-        } else if (res.type) {
-          plant = PLANT_BY_TYPE[res.type] || null;
         }
-        if (!plant) return;
+        var plant = null;
+        if (res.id) plant = PLANTS.filter(function (p) { return p.id === res.id; })[0] || null;
+        if (!plant && stem) plant = PLANT_BY_TYPE[stem.toLowerCase()] || null;
+        if (!plant && res.type) plant = PLANT_BY_TYPE[res.type] || null;
+
+        var targetKey = plant ? plant.type : null;
+        if (!targetKey && stem) {
+          var stemKey = stem.toLowerCase();
+          if (tabByKey(stemKey)) targetKey = 'tab:' + stemKey;
+          else if (stemKey === 'select') targetKey = 'select';
+        }
+        if (!targetKey) return;
+
         var patch = {};
         if (typeof res.additional.x === 'number') patch.x = res.additional.x;
         if (typeof res.additional.y === 'number') patch.y = res.additional.y;
-        if (typeof res.additional.scale === 'number') patch.scale = res.additional.scale;
-        if (res.cost !== undefined) patch.cost = String(res.cost);
+        if (plant && typeof res.additional.scale === 'number') patch.scale = res.additional.scale;
+        if (plant && res.cost !== undefined) patch.cost = String(res.cost);
         if (Object.keys(patch).length) {
-          setOverride(plant.type, patch);
+          setOverride(targetKey, patch);
           applied++;
         }
       });
@@ -1769,6 +1962,41 @@
     $('#chk-selection').addEventListener('change', function () { settings.selection = this.checked; rerenderSettings(); });
     $('#chk-show-frame').addEventListener('change', function () { settings.showFrame = this.checked; rerenderSettings(); });
     $('#chk-show-tab').addEventListener('change', function () { settings.showTab = this.checked; rerenderSettings(); });
+
+    // Adornos arrastrables: pestaña del coste y esquinas de selección.
+    $('#drag-mode').addEventListener('click', function (event) {
+      var btn = event.target.closest('button[data-mode]');
+      if (!btn) return;
+      settings.dragMode = btn.dataset.mode;
+      rerenderSettings();
+    });
+    function updateTabPosFromInputs() {
+      var tab = tabByKey(settings.tabKey);
+      if (!tab) return;
+      var x = parseFloat($('#tab-x').value);
+      var y = parseFloat($('#tab-y').value);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      setOverride('tab:' + tab.key, { x: Math.round(x), y: Math.round(y) });
+      rerenderSettings();
+    }
+    function updateSelectPosFromInputs() {
+      if (!overlayByKey('select')) return;
+      var x = parseFloat($('#sel-x').value);
+      var y = parseFloat($('#sel-y').value);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      setOverride('select', { x: Math.round(x), y: Math.round(y) });
+      rerenderSettings();
+    }
+    ['#tab-x', '#tab-y'].forEach(function (sel) { $(sel).addEventListener('input', updateTabPosFromInputs); });
+    ['#sel-x', '#sel-y'].forEach(function (sel) { $(sel).addEventListener('input', updateSelectPosFromInputs); });
+    $('#btn-reset-tab').addEventListener('click', function () {
+      resetAdorn('tab:' + settings.tabKey);
+      toast('Pestaña en su posición original');
+    });
+    $('#btn-reset-select').addEventListener('click', function () {
+      resetAdorn('select');
+      toast('Selección centrada de nuevo');
+    });
 
     // Cost
     $('#chk-cost').addEventListener('change', function () { settings.showCost = this.checked; rerenderSettings(); });
@@ -1906,6 +2134,23 @@
         selectPlant(card.dataset.type, true);
         window.scrollTo(0, 0);
       }
+    });
+    $('#gallery-adornos').addEventListener('click', function (event) {
+      var card = event.target.closest('.gallery-card');
+      if (!card) return;
+      var kind = card.dataset.adorn;
+      var key = card.dataset.key;
+      if (kind === 'tab') { settings.tabKey = key; settings.showTab = true; settings.dragMode = 'tab'; }
+      else if (kind === 'lock') { settings.lockKey = key; settings.showLock = true; settings.dragMode = 'art'; }
+      else if (kind === 'cooldown') { settings.cooldown = true; settings.dragMode = 'art'; }
+      else if (kind === 'select') { settings.selection = true; settings.dragMode = 'select'; }
+      else return;
+      persist();
+      galleryDirty = true;
+      showView('editor');
+      toast(kind === 'select' ? 'Arrastra las esquinas de selección en el escenario'
+        : kind === 'tab' ? 'Arrastra la pestaña del precio en el escenario'
+        : 'Adorno activado en el editor');
     });
 
     // Export dialog

@@ -27,8 +27,10 @@ Vuelve a ejecutarlo si actualizas el paquete o quieres regenerar la lista.
 ### Editor
 
 - Elige una planta en la lista izquierda (hay buscador y filtro «solo ajustadas»).
-- **Arrastra el arte** dentro del paquete. También puedes arrastrar el número del
-  coste.
+- Elige qué arrastrar en **Arrastrar en el escenario**: «Arte» mueve el arte y el
+  número del coste; «Pestaña» mueve la pestaña del precio (`price_tab*`); «Selección»
+  mueve las esquinas de `select.png`. También hay campos X/Y exactos y botones
+  «original» para cada adorno.
 - Ajusta **X / Y / Escala %** con los campos o con las flechas del teclado
   (`Shift` = 10 px; `Alt` al arrastrar = pasos de 5 px).
 - Botones rápidos: **Centrar**, **Abajo**, **Ajustar** (mete el arte dentro del
@@ -36,8 +38,9 @@ Vuelve a ejecutarlo si actualizas el paquete o quieres regenerar la lista.
 - Cambia el **marco** (césped, premium, vacío, plantilla o cualquiera de los temas
   de mundo), la **pestaña del coste**, el **candado**, el velo de recarga y las
   esquinas de selección.
-- El texto del coste se puede mover, cambiar de tamaño y de color. El valor es por
-  planta (por defecto 100).
+- El texto del coste se puede mover, cambiar de tamaño y de color. Por defecto usa
+  números blancos, gruesos y compactos con contorno negro (estilo caricaturesco).
+  El valor es por planta (por defecto 100).
 - Las guías muestran el centro y un área segura de 8 px.
 
 Los cambios se guardan automáticamente en `localStorage` de ese navegador.
@@ -64,9 +67,9 @@ vistazo si todos los artes quedan bien. Clic en una tarjeta para editarla.
    escalas, costes, marcos y orden del semillero. Úsalo para seguir trabajando o
    pasarlo a otro equipo.
 2. **additional para data.json**: genera entradas `resource` con `id`, `path` y
-   `additional: {x, y}` de los paquetes ajustados, listas para fusionar en
-   `data.json`. Este formato **solo guarda x/y**; la escala y el coste no existen
-   en `additional`.
+   `additional: {x, y}` de los paquetes ajustados **y de los adornos movidos**
+   (pestañas y esquinas de selección), listas para fusionar en `data.json`. Este
+   formato **solo guarda x/y**; la escala y el coste no existen en `additional`.
 
 **Importar** acepta ambos formatos, además de un mapa simple
 `{ "peashooter": { "x": 32, "y": 0 } }`.
@@ -84,8 +87,10 @@ vistazo si todos los artes quedan bien. Clic en una tarjeta para editarla.
 - La pestaña del coste está en `(159, 65)`. El número se dibuja encima con el
   estilo ajustable; su posición por defecto es `(212, 114)` en coordenadas del
   paquete (`192, 112` una vez restado el origen).
-- El velo de recarga y las esquinas de selección se centran en el paquete
-  (`230×143` y `234×147`); sus `additional` no son posiciones de dibujo.
+- Las pestañas `price_tab*` y las esquinas de `select.png` se pueden mover y se
+  guardan con sus coordenadas del atlas; por defecto la selección se centra en el
+  paquete (`234×147`). El velo de recarga sigue centrado.
+- Los `dots_*` (puntos decorativos de 1×1 px) se excluyen: no se editan.
 - La vista del semillero no incluye una imagen de fondo del juego porque el
   paquete no la trae; se usa un fondo de madera para contextualizar.
 - Los artes y marcos se cargan directamente de
